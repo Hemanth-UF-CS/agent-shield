@@ -85,6 +85,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data")
     ap.add_argument("--base", default="sentence-transformers/all-MiniLM-L6-v2")
+    ap.add_argument("--base-revision", default="1110a243fdf4706b3f48f1d95db1a4f5529b4d41")
     ap.add_argument("--out", default="models/agentshield-minilm")
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--bs", type=int, default=16)
@@ -101,9 +102,9 @@ def main() -> None:
     data = Path(args.data)
     train, val = read_jsonl(data / "train.jsonl"), read_jsonl(data / "val.jsonl")
 
-    tok = AutoTokenizer.from_pretrained(args.base)
-    model = AutoModelForSequenceClassification.from_pretrained(
-        args.base, num_labels=len(LABELS),
+    tok = AutoTokenizer.from_pretrained(args.base, revision=args.base_revision)  # nosec B615 - pinned
+    model = AutoModelForSequenceClassification.from_pretrained(  # nosec B615 - pinned
+        args.base, revision=args.base_revision, num_labels=len(LABELS),
         id2label=dict(enumerate(LABELS)), label2id={n: i for i, n in enumerate(LABELS)},
     ).to(device)
 
@@ -158,7 +159,8 @@ def main() -> None:
             out.mkdir(parents=True, exist_ok=True)
             model.save_pretrained(out)
             tok.save_pretrained(out)
-            meta = {"base_model": args.base, "threshold": t, "max_len": args.max_len, "labels": LABELS,
+            meta = {"base_model": args.base, "base_revision": args.base_revision,
+                    "threshold": t, "max_len": args.max_len, "labels": LABELS,
                     "selected_epoch": epoch, "max_val_fpr": args.max_fpr, "device": str(device),
                     "train_rows": len(train), "val_rows": len(val), "log": log}
             (out / "agentshield.json").write_text(json.dumps(meta, indent=2))

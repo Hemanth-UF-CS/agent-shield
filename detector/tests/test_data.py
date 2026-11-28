@@ -1,8 +1,8 @@
+import numpy as np
+
 from training import synthetic
 from training.prepare_data import dedupe, norm_key
 from training.train import f1_at, length_bucketed_batches, threshold_for_fpr
-
-import numpy as np
 
 
 def test_synthetic_is_deterministic():

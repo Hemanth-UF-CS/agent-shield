@@ -77,14 +77,14 @@ class MicroBatcher(Generic[T]):
                     break
                 try:
                     job = await asyncio.wait_for(self._queue.get(), timeout)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     break
                 jobs.append(job)
                 n += len(job.texts)
             flat = [t for j in jobs for t in j.texts]
             try:
                 results = await loop.run_in_executor(self._pool, self._fn, flat)
-            except Exception as e:  # propagate to every waiter
+            except Exception as e:  # noqa: BLE001 - any model failure goes to every waiter
                 for j in jobs:
                     if not j.future.done():
                         j.future.set_exception(e)

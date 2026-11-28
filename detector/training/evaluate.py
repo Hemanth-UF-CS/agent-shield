@@ -38,10 +38,10 @@ def binary_metrics(y: np.ndarray, pred: np.ndarray) -> dict:
 def environment() -> dict:
     cpu = platform.processor()
     try:
-        cpu = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True,
-                             check=True).stdout.strip()
-    except Exception:  # noqa: BLE001 - non-macOS
-        pass
+        cpu = subprocess.run(["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"],  # nosec B603
+                             capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        cpu = cpu or "unknown"  # not macOS
     return {"platform": platform.platform(), "cpu": cpu, "python": platform.python_version(),
             "torch": torch.__version__, "threads": torch.get_num_threads()}
 
@@ -88,14 +88,15 @@ def main() -> None:
 
     # 3-way confusion matrix: true label x predicted label
     confusion = {t: {p: 0 for p in LABELS} for t in LABELS}
-    for r, lp in zip(rows, labels_pred):
+    for r, lp in zip(rows, labels_pred, strict=True):
         confusion[LABELS[r["label"]]][lp] += 1
 
     # threshold sweep, for the trade-off table in the docs
     sweep = []
     for t in (0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9):
         m = binary_metrics(y, (s >= t).astype(int))
-        sweep.append({"threshold": t, "f1": m["f1"], "precision": m["precision"], "recall": m["recall"], "fpr": m["fpr"]})
+        sweep.append({"threshold": t, "f1": m["f1"], "precision": m["precision"],
+                      "recall": m["recall"], "fpr": m["fpr"]})
 
     single_sorted = sorted(single)
     report = {
@@ -112,7 +113,7 @@ def main() -> None:
             "single_request": {"n": len(single), "p50": round(statistics.median(single), 2),
                                "p95": round(single_sorted[int(0.95 * (len(single) - 1))], 2),
                                "p99": round(single_sorted[int(0.99 * (len(single) - 1))], 2)},
-            "batch_of_%d_mean" % args.bs: round(statistics.mean(batch_ms), 2),
+            f"batch_of_{args.bs}_mean": round(statistics.mean(batch_ms), 2),
         },
         "environment": environment() | {"device": args.device},
     }

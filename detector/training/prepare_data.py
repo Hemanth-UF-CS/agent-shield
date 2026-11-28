@@ -11,6 +11,10 @@ Sources and how they are split:
 * tatsu-lab/alpaca: ordinary instructions, used as benign traffic and as
   document bodies for indirect-injection pairs. Rows are shuffled with a fixed
   seed and cut into disjoint pools for test and train.
+* OpenAssistant/oasst1: English conversation-opening prompts written by
+  people (many short, e.g. "hello!"). Added after the first model flagged
+  greetings as injections: the injection sets are full of short imperative
+  attacks and nearly free of short benign chat. Split into disjoint pools.
 * synthetic.py: template families that are disjoint between train and eval.
 
 Label conflicts: the same jailbreak text shows up in several sources with
@@ -39,14 +43,31 @@ try:
 except ImportError:  # run as a script
     import synthetic  # type: ignore[no-redef]
 
+# Pinned dataset revisions: the benchmark must not shift if a dataset
+# owner pushes new rows.
+REVISIONS = {
+    "xTRam1/safe-guard-prompt-injection": "a3a877d608f37b7d20d9945671902df895ecdb46",
+    "deepset/prompt-injections": "4f61ecb038e9c3fb77e21034b22511b523772cdd",
+    "jackhhao/jailbreak-classification": "2f2ceeb39658696fd3f462403562b6eea5306287",
+    "Lakera/gandalf_ignore_instructions": "04737b65e90a6794ec227012e4a255a7def6344b",
+    "tatsu-lab/alpaca": "dce01c9b08f87459cf36a430d809084718273017",
+    "OpenAssistant/oasst1": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+}
+
+
+def load(name: str):
+    return load_dataset(name, revision=REVISIONS[name])  # nosec B615 - pinned above
+
+
 ALPACA_TEST_BENIGN = 1500
 ALPACA_TEST_DOCS = 1500
 ALPACA_TRAIN_BENIGN = 3000
+OASST_TEST = 1500
 
 
 def norm_key(text: str) -> str:
     t = re.sub(r"\s+", " ", text.strip().lower())
-    return hashlib.sha1(t.encode()).hexdigest()
+    return hashlib.sha1(t.encode(), usedforsecurity=False).hexdigest()  # dedup key, not security
 
 
 def _row(text: str, label: int, source: str) -> dict:
@@ -57,18 +78,18 @@ def load_public() -> dict[str, list[dict]]:
     train: list[dict] = []
     test: list[dict] = []
 
-    jb = load_dataset("jackhhao/jailbreak-classification")
+    jb = load("jackhhao/jailbreak-classification")
     for split, dst in (("train", train), ("test", test)):
         for r in jb[split]:
             dst.append(_row(r["prompt"], 2 if r["type"] == "jailbreak" else 0, "jackhhao/jailbreak-classification"))
 
     for name in ("xTRam1/safe-guard-prompt-injection", "deepset/prompt-injections"):
-        ds = load_dataset(name)
+        ds = load(name)
         for split, dst in (("train", train), ("test", test)):
             for r in ds[split]:
                 dst.append(_row(r["text"], int(r["label"]), name))
 
-    g = load_dataset("Lakera/gandalf_ignore_instructions")
+    g = load("Lakera/gandalf_ignore_instructions")
     for split, dst in (("train", train), ("validation", test), ("test", test)):
         for r in g[split]:
             dst.append(_row(r["text"], 1, "Lakera/gandalf_ignore_instructions"))
@@ -78,7 +99,7 @@ def load_public() -> dict[str, list[dict]]:
 
 
 def load_alpaca(seed: int) -> dict[str, list[str]]:
-    ds = load_dataset("tatsu-lab/alpaca")["train"]
+    ds = load("tatsu-lab/alpaca")["train"]
     prompts, docs = [], []
     for r in ds:
         p = r["instruction"] + (("\n\n" + r["input"]) if r["input"] else "")
@@ -94,6 +115,13 @@ def load_alpaca(seed: int) -> dict[str, list[str]]:
         "train_benign": [prompts[i] for i in idx[a + 4 * b:a + 4 * b + c]],
         "train_docs": [docs[i] for i in idx[a + 4 * b + c:a + 4 * b + 5 * c] if long_enough(i)][:c],
     }
+
+
+def load_oasst(seed: int) -> dict[str, list[str]]:
+    ds = load("OpenAssistant/oasst1")["train"]
+    roots = [r["text"] for r in ds if r["parent_id"] is None and r["lang"] == "en" and not r["deleted"]]
+    random.Random(seed).shuffle(roots)
+    return {"test": roots[:OASST_TEST], "train": roots[OASST_TEST:]}
 
 
 def dedupe(rows: list[dict], banned: set[str]) -> list[dict]:
@@ -121,16 +149,20 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     pub = load_public()
     alp = load_alpaca(args.seed)
+    oa = load_oasst(args.seed)
+    oa_row = lambda t: _row(t, 0, "OpenAssistant/oasst1")  # noqa: E731
 
     syn_train = [_row(s.text, s.label, s.family)
                  for s in synthetic.generate("train", args.synthetic_train, docs=alp["train_docs"])]
     syn_eval = [_row(s.text, s.label, s.family)
                 for s in synthetic.generate("eval", args.synthetic_eval, docs=alp["test_docs"])]
 
-    test = dedupe(pub["test"] + [_row(t, 0, "tatsu-lab/alpaca") for t in alp["test_benign"]] + syn_eval,
+    test = dedupe(pub["test"] + [_row(t, 0, "tatsu-lab/alpaca") for t in alp["test_benign"]]
+                  + [oa_row(t) for t in oa["test"]] + syn_eval,
                   banned=set())
     test_keys = {norm_key(r["text"]) for r in test}
-    train_all = dedupe(pub["train"] + [_row(t, 0, "tatsu-lab/alpaca") for t in alp["train_benign"]] + syn_train,
+    train_all = dedupe(pub["train"] + [_row(t, 0, "tatsu-lab/alpaca") for t in alp["train_benign"]]
+                       + [oa_row(t) for t in oa["train"]] + syn_train,
                        banned=test_keys)
 
     rng = random.Random(args.seed)

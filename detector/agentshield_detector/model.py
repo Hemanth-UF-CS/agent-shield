@@ -36,8 +36,10 @@ class InjectionClassifier:
         self.stride = stride
         if threads:
             torch.set_num_threads(threads)
-        self.tokenizer = AutoTokenizer.from_pretrained(self.model_dir)
-        self.model = AutoModelForSequenceClassification.from_pretrained(self.model_dir).to(self.device).eval()
+        # local directory, never a Hub download (HF_HUB_OFFLINE in the image)
+        self.tokenizer = AutoTokenizer.from_pretrained(self.model_dir)  # nosec B615
+        self.model = AutoModelForSequenceClassification.from_pretrained(  # nosec B615
+            self.model_dir).to(self.device).eval()
         meta_path = self.model_dir / "agentshield.json"
         self.meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
         self.threshold = float(self.meta.get("threshold", 0.5))

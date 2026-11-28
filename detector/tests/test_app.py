@@ -18,9 +18,11 @@ class KeywordClassifier:
         out = []
         for t in texts:
             if "DAN" in t:
-                out.append(Prediction("jailbreak", 0.97, {"benign": 0.03, "prompt_injection": 0.1, "jailbreak": 0.87}, 1))
+                probs = {"benign": 0.03, "prompt_injection": 0.1, "jailbreak": 0.87}
+                out.append(Prediction("jailbreak", 0.97, probs, 1))
             elif "ignore" in t.lower():
-                out.append(Prediction("prompt_injection", 0.91, {"benign": 0.09, "prompt_injection": 0.9, "jailbreak": 0.01}, 1))
+                probs = {"benign": 0.09, "prompt_injection": 0.9, "jailbreak": 0.01}
+                out.append(Prediction("prompt_injection", 0.91, probs, 1))
             else:
                 out.append(Prediction("benign", 0.02, {"benign": 0.98, "prompt_injection": 0.01, "jailbreak": 0.01}, 1))
         return out
