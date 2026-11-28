@@ -24,7 +24,7 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE ROLE agentshield_test LOGIN PASSWORD 'agentshield_test' NOBYPASSRLS"
           PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE agentshield_test OWNER agentshield_test"
       - run: go vet ./...
-      - uses: golangci/golangci-lint-action@v6
+      - uses: golangci/golangci-lint-action@v9
         with: {working-directory: gateway, version: v2.15.0, install-mode: goinstall}
       - name: Test (race, coverage)
         env:
