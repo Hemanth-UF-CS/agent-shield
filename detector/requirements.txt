@@ -1,0 +1,7 @@
+# runtime
+torch>=2.4
+transformers>=4.44
+fastapi>=0.112
+uvicorn[standard]>=0.30
+pydantic>=2.8
+prometheus-client>=0.20
