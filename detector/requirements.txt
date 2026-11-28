@@ -1,5 +1,5 @@
 # runtime
-torch>=2.4
+torch>=2.15.0
 transformers>=4.44
 fastapi>=0.112
 uvicorn[standard]>=0.30
