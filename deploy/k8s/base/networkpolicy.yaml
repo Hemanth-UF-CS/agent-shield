@@ -1,0 +1,33 @@
+# Default deny, then open only the paths the architecture needs. The
+# detector and datastores are reachable from the gateway alone.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway-ingress
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: gateway}}
+  ingress:
+    - ports: [{port: 8080}]
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+      ports: [{port: 9090}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: internal-from-gateway
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [detector, redis, postgres, fakeupstream]}
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: gateway}}

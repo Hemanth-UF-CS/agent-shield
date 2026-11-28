@@ -1,0 +1,43 @@
+# Local cluster: `make kind-up` builds images, loads them into kind and
+# applies this overlay. Secrets here are demo-only.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: agentshield
+resources:
+  - ../../base
+  - fakeupstream.yaml
+configMapGenerator:
+  - name: gateway-config
+    files: [config.yaml=../../../compose/config.yaml]
+secretGenerator:
+  - name: agentshield-secrets
+    literals:
+      - pg-dsn=postgres://agentshield:agentshield-local-only@postgres:5432/agentshield
+      - pg-admin-password=postgres-local-only
+      - session-key=kind-demo-session-key-not-for-production-use
+patches:
+  - target: {kind: Deployment, name: gateway}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+  - target: {kind: HorizontalPodAutoscaler, name: gateway}
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 2
+  - target: {kind: PodDisruptionBudget, name: gateway}
+    patch: |-
+      - op: replace
+        path: /spec/minAvailable
+        value: 1
+  - target: {kind: Deployment, name: detector}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+  - target: {kind: HorizontalPodAutoscaler, name: detector}
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1

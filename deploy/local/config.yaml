@@ -1,0 +1,41 @@
+# AgentShield gateway config. Keys are demo-only (see deploy/demo-keys.env).
+listen: ":8080"
+admin_listen: ":9090"
+dashboard_dir: "../dashboard/dist"
+detector: {url: "http://127.0.0.1:8000", timeout: 250ms}
+redis: {addr: "127.0.0.1:6379"}
+postgres: {dsn_env: AGENTSHIELD_PG_DSN}
+upstreams:
+  # The fake upstream speaks both wire formats. Point these at nanoserve,
+  # OpenAI or Anthropic for real traffic (see docs/integrations.md).
+  - {name: local-openai, url: "http://127.0.0.1:8001"}
+  - {name: local-anthropic, url: "http://127.0.0.1:8001", dialect: anthropic}
+mcp_servers:
+  - {name: repo, url: "http://127.0.0.1:8002/mcp"}
+tenants:
+  - id: demo
+    upstreams: {openai: local-openai, anthropic: local-anthropic}
+    keys:
+      - {id: demo-app, sha256: 025713c1aed931ddb189ce3f58b8a2da995fa9ad9648c9ffbcf7cd7b817fc991, role: app}
+      - {id: demo-admin, sha256: f52f3660138ed6925dc1781d8833e518181e24737886829285f7fc8ae2880db4, role: admin}
+      - {id: demo-analyst, sha256: 590ae26a01d83eec8e729a4ca11afb69badd4848efc53461cbe0cebf75699a5a, role: analyst}
+    policy:
+      models: ["gpt-*", "claude-*", "nanoserve*"]
+      rate_limit: {rps: 500, burst: 1000}
+      injection: {action: block}
+      secrets: {action: redact, pii_action: log}
+      tools:
+        - {server: repo, tool: "delete_*", allow: false}
+        - {server: repo, tool: read_file, allow: true, paths: [path], args: {path: "(src|docs)/[A-Za-z0-9_./-]+|\\.env"}}
+        - {server: repo, tool: search_docs, allow: true}
+        - {server: repo, tool: send_email, allow: true, roles: [admin]}
+  - id: partner
+    upstreams: {openai: local-openai}
+    keys:
+      - {id: partner-app, sha256: 1cc031593d85e600100a424b1fe6f27a7c453af58971c56531a1bcfff6dcd744, role: app}
+      - {id: partner-analyst, sha256: a8e4838b4b9809f6ffb31d339b4f5a596055225f6114f2d851b006c5ea5bb618, role: analyst}
+    policy:
+      models: ["gpt-4o-mini"]
+      rate_limit: {rps: 5, burst: 10}
+      secrets: {action: block}
+      detector_failure: heuristics

@@ -1,0 +1,71 @@
+# One-command local stack: `docker compose -f deploy/docker-compose.yml up --build`
+# Dashboard: http://localhost:8080/dashboard/  (analyst key in deploy/demo-keys.env)
+# Grafana:   http://localhost:3000  (anonymous viewer)
+name: agentshield
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres-local-only
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+
+  detector:
+    build: {context: .., dockerfile: deploy/docker/detector.Dockerfile}
+    image: agentshield/detector:local
+    deploy:
+      resources:
+        limits: {cpus: "4", memory: 1500M}
+
+  fakeupstream:
+    build: {context: .., dockerfile: deploy/docker/gateway.Dockerfile, args: {TARGET: fakeupstream}}
+    image: agentshield/fakeupstream:local
+
+  gateway:
+    build: {context: .., dockerfile: deploy/docker/gateway.Dockerfile}
+    image: agentshield/gateway:local
+    command: ["-config", "/etc/agentshield/config.yaml"]
+    environment:
+      AGENTSHIELD_PG_DSN: postgres://agentshield:agentshield-local-only@postgres:5432/agentshield
+      AGENTSHIELD_SESSION_KEY: compose-demo-session-key-not-for-production-use
+    volumes:
+      - ./compose/config.yaml:/etc/agentshield/config.yaml:ro
+    ports: ["8080:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      detector: {condition: service_healthy}
+      fakeupstream: {condition: service_started}
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["9091:9090"]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/agentshield.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  pgdata:
