@@ -30,7 +30,7 @@ export function DecisionTimeline({ buckets }: { buckets: Bucket[] }) {
     [buckets],
   );
 
-  const W = 760, H = 220, padL = 40, padB = 24, padT = 8;
+  const W = 760, H = 220, padL = 52, padB = 24, padT = 8;
   const plotW = W - padL - 8, plotH = H - padB - padT;
   const ymax = niceMax(Math.max(1, ...rows.map((r) => r.total)));
   const colW = plotW / Math.max(rows.length, 1);

@@ -30,6 +30,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    // Demo/screenshot convenience: #key=... signs in, then the fragment is
+    // removed. Fragments never reach the server or its logs.
+    const m = window.location.hash.match(/key=([^&]+)/);
+    if (window.location.hash.includes("nolive")) sessionStorage.setItem("agentshield.nolive", "1");
+    if (m) {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      void login(decodeURIComponent(m[1]));
+      return;
+    }
     void login();
   }, [login]);
 
@@ -55,7 +64,8 @@ function Login({ onSubmit, error }: { onSubmit: (k: string) => void; error: stri
 }
 
 function Console({ me, onLogout }: { me: Me; onLogout: () => void }) {
-  const [tab, setTab] = useState<Tab>("overview");
+  const initial = (["overview", "events", "policy"] as Tab[]).find((t) => window.location.search.includes("tab=" + t));
+  const [tab, setTab] = useState<Tab>(initial ?? "overview");
   const [win, setWin] = useState("1h");
   const [stats, setStats] = useState<Stats | null>(null);
   const [live, setLive] = useState<AuditEvent[]>([]);
@@ -80,7 +90,15 @@ function Console({ me, onLogout }: { me: Me; onLogout: () => void }) {
     return () => clearInterval(t);
   }, [refresh]);
 
-  useEffect(() => api.stream((e) => setLive((prev) => [e, ...prev].slice(0, 50)), setConnected), []);
+  useEffect(() => {
+    // #nolive (screenshots, low-bandwidth): seed the feed from recent events
+    // instead of holding an SSE connection open.
+    if (sessionStorage.getItem("agentshield.nolive")) {
+      api.events({ window: "1h", limit: 12 }).then(setLive).catch(() => {});
+      return;
+    }
+    return api.stream((e) => setLive((prev) => [e, ...prev].slice(0, 50)), setConnected);
+  }, []);
 
   return (
     <div className="shell">
@@ -95,7 +113,7 @@ function Console({ me, onLogout }: { me: Me; onLogout: () => void }) {
         </nav>
         <div className="who">
           <span className={`live-dot ${connected ? "on" : ""}`} aria-hidden />
-          <span className="dim">{connected ? "Live" : "Reconnecting"}</span>
+          <span className="dim">{connected ? "Live" : sessionStorage.getItem("agentshield.nolive") ? "Snapshot" : "Reconnecting"}</span>
           <span className="tenant">{me.tenant}</span>
           <span className="dim">{me.role}</span>
           <button className="ghost small" onClick={onLogout}>Sign out</button>

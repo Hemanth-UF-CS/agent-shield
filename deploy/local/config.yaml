@@ -1,7 +1,7 @@
 # AgentShield gateway config. Keys are demo-only (see deploy/demo-keys.env).
 listen: ":8080"
 admin_listen: ":9090"
-dashboard_dir: "../dashboard/dist"
+dashboard_dir: "dashboard/dist"
 detector: {url: "http://127.0.0.1:8000", timeout: 250ms}
 redis: {addr: "127.0.0.1:6379"}
 postgres: {dsn_env: AGENTSHIELD_PG_DSN}
