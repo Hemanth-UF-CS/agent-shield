@@ -175,7 +175,7 @@ func (h *Handler) LLM(dialectName, route, upstreamPath string) http.HandlerFunc 
 			finish(status, action, code)
 			return
 		}
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 
 		copyHeaders(w.Header(), resp.Header, forwardResp)
 		inspectOut := t.Policy.InspectsResponses() && resp.StatusCode == http.StatusOK
@@ -323,7 +323,7 @@ func (h *Handler) relayStream(w http.ResponseWriter, upstream io.Reader, d diale
 	}
 	for {
 		ev, err := rd.Next()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			for _, k := range g.keys() {
 				if err := flushKey(k); err != nil {
 					return err

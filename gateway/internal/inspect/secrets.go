@@ -42,7 +42,8 @@ var secretRules = []SecretRule{
 	{ID: "stripe-secret-key", Kind: KindSecret, Severity: SevCritical,
 		Re: regexp.MustCompile(`\b((?:sk|rk)_live_[0-9a-zA-Z]{24,99})\b`), Group: 1},
 	{ID: "google-api-key", Kind: KindSecret, Severity: SevHigh,
-		Re: regexp.MustCompile(`\b(AIza[0-9A-Za-z_\-]{35})\b`), Group: 1},
+		// keys may end in "-" or "_", so a trailing \b would miss them
+		Re: regexp.MustCompile(`\b(AIza[0-9A-Za-z_\-]{35})(?:[^0-9A-Za-z_\-]|$)`), Group: 1},
 	{ID: "private-key", Kind: KindSecret, Severity: SevCritical,
 		Re: regexp.MustCompile(`-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----[\s\S]{16,}?-----END (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----`)},
 	{ID: "jwt", Kind: KindSecret, Severity: SevHigh,

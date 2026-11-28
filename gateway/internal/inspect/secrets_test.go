@@ -50,15 +50,15 @@ func TestSecretRulesDetect(t *testing.T) {
 func TestSecretRulesIgnoreLookalikes(t *testing.T) {
 	s := NewSecretScanner(nil)
 	for _, text := range []string{
-		"password=changeme",                  // placeholder
-		"password=${DB_PASSWORD}",            // template variable
-		"api_key: <your-api-key>",            // doc placeholder
-		"password=aaaaaaaaaaaa",              // too low entropy
-		"card 4111 1111 1111 1112",           // fails Luhn
-		"ssn 000-12-3456",                    // invalid area number
-		"the AKIA prefix marks AWS key ids",  // not a key
-		"sk_" + "test_4eC39HqLyjWDarjtT1zdp7dc",   // stripe test key, not live
-		"version 1.2.3-4567-8901",            // digits but not SSN-shaped
+		"password=changeme",                          // placeholder
+		"password=${DB_PASSWORD}",                    // template variable
+		"api_key: <your-api-key>",                    // doc placeholder
+		"password=aaaaaaaaaaaa",                      // too low entropy
+		"card 4111 1111 1111 1112",                   // fails Luhn
+		"ssn 000-12-3456",                            // invalid area number
+		"the AKIA prefix marks AWS key ids",          // not a key
+		"sk_" + "test_4eC39HqLyjWDarjtT1zdp7dc",           // stripe test key, not live
+		"version 1.2.3-4567-8901",                    // digits but not SSN-shaped
 		"Use the -----" + "BEGIN PRIVATE KEY----- header", // header alone
 	} {
 		if fs := s.Scan(text); len(fs) != 0 {
@@ -134,4 +134,12 @@ func FuzzScanRedact(f *testing.F) {
 		}
 		_ = Redact(text, fs)
 	})
+}
+
+func TestGoogleKeyEndingInDash(t *testing.T) {
+	key := "AIza84LrChG7BT_lyo4WF0HDqmKcSwdSGcx2uX-"
+	fs := NewSecretScanner(nil).Scan("KEY=" + key + " done")
+	if len(fs) != 1 || fs[0].Rule != "google-api-key" || fs[0].End-fs[0].Start != len(key) {
+		t.Fatalf("got %+v", fs)
+	}
 }

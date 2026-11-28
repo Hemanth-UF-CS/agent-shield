@@ -3,6 +3,7 @@ package proxy
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"io"
 )
 
@@ -31,7 +32,7 @@ func (s *sseReader) Next() (sseEvent, error) {
 	for {
 		line, err := s.readLine()
 		if err != nil {
-			if err == io.EOF && have {
+			if errors.Is(err, io.EOF) && have {
 				ev.Data = bytes.Join(data, []byte("\n"))
 				return ev, nil
 			}

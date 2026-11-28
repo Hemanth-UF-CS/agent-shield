@@ -1,6 +1,7 @@
 package breaker
 
 import (
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -47,7 +48,7 @@ func TestOpensAfterConsecutiveFailures(t *testing.T) {
 	if b.State() != Open {
 		t.Fatal("should open after 3 failures")
 	}
-	if err := b.Allow(); err != ErrOpen {
+	if err := b.Allow(); !errors.Is(err, ErrOpen) {
 		t.Fatalf("open breaker should reject, got %v", err)
 	}
 }
@@ -75,7 +76,7 @@ func TestHalfOpenProbeSuccessCloses(t *testing.T) {
 	if b.State() != HalfOpen {
 		t.Fatal("should be half-open during probe")
 	}
-	if err := b.Allow(); err != ErrOpen {
+	if err := b.Allow(); !errors.Is(err, ErrOpen) {
 		t.Fatal("only one probe allowed at a time")
 	}
 	b.Record(true)
@@ -103,7 +104,7 @@ func TestHalfOpenProbeFailureReopens(t *testing.T) {
 		t.Fatal("failed probe should reopen")
 	}
 	c.add(5 * time.Second)
-	if b.Allow() != ErrOpen {
+	if !errors.Is(b.Allow(), ErrOpen) {
 		t.Fatal("cooldown restarts after a failed probe")
 	}
 }

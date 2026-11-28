@@ -1,0 +1,16 @@
+version: "2"
+linters:
+  enable: [gosec, errorlint, bodyclose, noctx, misspell, unconvert, revive]
+  settings:
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+    gosec:
+      excludes: [G104]
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx, bodyclose]
+      - path: cmd/(loadgen|evalgw|demotraffic)/
+        linters: [gosec, noctx, bodyclose]

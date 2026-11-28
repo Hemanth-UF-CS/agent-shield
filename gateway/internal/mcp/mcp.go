@@ -214,7 +214,7 @@ func (p *Proxy) passthrough(w http.ResponseWriter, r *http.Request, srv *Server,
 	if upstreamSID != "" {
 		req.Header.Set(sessionHeader, upstreamSID)
 	}
-	resp, err := srv.Client.Do(req)
+	resp, err := srv.Client.Do(req) //nolint:gosec // URL comes from operator config, not the request
 	if err != nil {
 		if ex != nil && ex.req.ID != nil {
 			writeRPC(w, rpcMessage{JSONRPC: "2.0", ID: ex.req.ID, Error: &rpcError{codeUpstream, "upstream MCP server unavailable"}})
@@ -223,7 +223,7 @@ func (p *Proxy) passthrough(w http.ResponseWriter, r *http.Request, srv *Server,
 		}
 		return
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if sid := resp.Header.Get(sessionHeader); sid != "" {
 		w.Header().Set(sessionHeader, p.wrapSession(pr.Tenant, srv.Name, sid))
 	}

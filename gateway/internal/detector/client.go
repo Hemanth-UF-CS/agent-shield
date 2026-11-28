@@ -85,14 +85,14 @@ func (c *Client) do(ctx context.Context, texts []string) ([]Result, float64, err
 	if err != nil {
 		return nil, 0, fmt.Errorf("detector: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 		return nil, 0, fmt.Errorf("detector: status %d", resp.StatusCode)
 	}
 	var out response
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&out); err != nil {
-		return nil, 0, fmt.Errorf("%w: %v", ErrBadResponse, err)
+		return nil, 0, fmt.Errorf("%w: %w", ErrBadResponse, err)
 	}
 	if len(out.Results) != len(texts) {
 		return nil, 0, fmt.Errorf("%w: %d results for %d texts", ErrBadResponse, len(out.Results), len(texts))

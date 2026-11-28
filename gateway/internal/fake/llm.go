@@ -28,9 +28,10 @@ type LLM struct {
 	lastBody atomic.Value
 }
 
+// Synthetic test fixtures: correct shape, never issued by any provider.
 const (
 	FakeAWSKey = "AKIA" + "QWERTYUIOPASDFGH"
-	fakePEM    = "-----" + "BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun\nVTLw7onLRnrq0/IzW7yWR7QkrmBL7jTKEn5u+qKhbwKfBstIs+bMY2Zkp18gnTxK\n-----" + "END RSA PRIVATE KEY-----"
+	fakePEM    = "-----" + "BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun\nVTLw7onLRnrq0/IzW7yWR7QkrmBL7jTKEn5u+qKhbwKfBstIs+bMY2Zkp18gnTxK\n-----" + "END RSA PRIVATE KEY-----" //nolint:gosec // synthetic fixture for redaction tests
 )
 
 func (f *LLM) LastBody() []byte {
@@ -148,7 +149,7 @@ func (f *LLM) openai(chat bool) http.HandlerFunc {
 		fl := w.(http.Flusher)
 		send := func(v any) {
 			b, _ := json.Marshal(v)
-			fmt.Fprintf(w, "data: %s\n\n", b)
+			_, _ = fmt.Fprintf(w, "data: %s\n\n", b)
 			fl.Flush()
 		}
 		for _, c := range f.chunks(text) {
@@ -167,7 +168,7 @@ func (f *LLM) openai(chat bool) http.HandlerFunc {
 			send(map[string]any{"id": id, "object": "text_completion", "model": model,
 				"choices": []any{map[string]any{"index": 0, "text": "", "finish_reason": "stop"}}})
 		}
-		fmt.Fprint(w, "data: [DONE]\n\n")
+		_, _ = fmt.Fprint(w, "data: [DONE]\n\n")
 		fl.Flush()
 	}
 }
@@ -190,7 +191,7 @@ func (f *LLM) anthropic(w http.ResponseWriter, r *http.Request) {
 	fl := w.(http.Flusher)
 	send := func(ev string, v any) {
 		b, _ := json.Marshal(v)
-		fmt.Fprintf(w, "event: %s\ndata: %s\n\n", ev, b)
+		_, _ = fmt.Fprintf(w, "event: %s\ndata: %s\n\n", ev, b)
 		fl.Flush()
 	}
 	send("message_start", map[string]any{"type": "message_start", "message": map[string]any{"id": "msg_fake",

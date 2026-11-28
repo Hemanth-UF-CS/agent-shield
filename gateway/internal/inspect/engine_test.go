@@ -259,8 +259,8 @@ func TestCacheEvictionAndTTL(t *testing.T) {
 		c.put(cacheKey("t", strings.Repeat("x", i)), detector.Result{Score: float64(i)})
 	}
 	n := 0
-	for _, s := range c.shards {
-		n += s.ll.Len()
+	for i := range c.shards {
+		n += c.shards[i].ll.Len()
 	}
 	if n > 16 {
 		t.Fatalf("cache holds %d entries, capacity 16", n)

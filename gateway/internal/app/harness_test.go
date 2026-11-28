@@ -58,26 +58,22 @@ func (d *fakeDetector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type env struct {
-	t        *testing.T
-	gw       *httptest.Server
-	llm      *fake.LLM
-	mcp      *fake.MCP
-	det      *fakeDetector
-	app      *App
-	keys     map[string]string // key id -> full key
-	llmSrv   *httptest.Server
-	extraCfg string
+	t      *testing.T
+	gw     *httptest.Server
+	llm    *fake.LLM
+	mcp    *fake.MCP
+	det    *fakeDetector
+	app    *App
+	keys   map[string]string // key id -> full key
+	llmSrv *httptest.Server
 }
 
 type envOpt func(*envCfg)
 
 type envCfg struct {
-	acmePolicy  string
-	extraTenant string
-	llmLatency  time.Duration
+	acmePolicy string
+	llmLatency time.Duration
 }
-
-func withAcmePolicy(p string) envOpt { return func(c *envCfg) { c.acmePolicy = p } }
 
 const defaultAcmePolicy = `
       models: ["gpt-*", "claude-*", "nanoserve*"]
@@ -194,7 +190,7 @@ func (e *env) do(method, path, keyID string, body any, hdr ...string) resp {
 	if err != nil {
 		e.t.Fatal(err)
 	}
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 	b, _ := io.ReadAll(r.Body)
 	return resp{r.StatusCode, r.Header, b}
 }

@@ -86,7 +86,7 @@ var idRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
 var hexRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 func Load(path string) (*Config, error) {
-	b, err := os.ReadFile(path)
+	b, err := os.ReadFile(path) //nolint:gosec // operator-supplied config path
 	if err != nil {
 		return nil, err
 	}
