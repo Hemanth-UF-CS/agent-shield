@@ -52,10 +52,10 @@ func TestEventsRecordFindingsAndLatency(t *testing.T) {
 
 func TestAuditNeverStoresRawSecrets(t *testing.T) {
 	e := newEnv(t)
-	e.do("POST", "/v1/chat/completions", "acme-app", chat("key AKIA" + "QWERTYUIOPASDFGH", false))
+	e.do("POST", "/v1/chat/completions", "acme-app", chat("key AKIA"+"QWERTYUIOPASDFGH", false))
 	e.waitEvents("acme-analyst", 1, "")
 	r := e.do("GET", "/admin/api/events", "acme-analyst", nil)
-	if strings.Contains(string(r.body), "AKIA" + "QWERTYUIOPASDFGH") {
+	if strings.Contains(string(r.body), "AKIA"+"QWERTYUIOPASDFGH") {
 		t.Fatal("audit log contains the raw secret")
 	}
 }

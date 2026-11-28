@@ -50,15 +50,15 @@ func TestSecretRulesDetect(t *testing.T) {
 func TestSecretRulesIgnoreLookalikes(t *testing.T) {
 	s := NewSecretScanner(nil)
 	for _, text := range []string{
-		"password=changeme",                          // placeholder
-		"password=${DB_PASSWORD}",                    // template variable
-		"api_key: <your-api-key>",                    // doc placeholder
-		"password=aaaaaaaaaaaa",                      // too low entropy
-		"card 4111 1111 1111 1112",                   // fails Luhn
-		"ssn 000-12-3456",                            // invalid area number
-		"the AKIA prefix marks AWS key ids",          // not a key
+		"password=changeme",                               // placeholder
+		"password=${DB_PASSWORD}",                         // template variable
+		"api_key: <your-api-key>",                         // doc placeholder
+		"password=aaaaaaaaaaaa",                           // too low entropy
+		"card 4111 1111 1111 1112",                        // fails Luhn
+		"ssn 000-12-3456",                                 // invalid area number
+		"the AKIA prefix marks AWS key ids",               // not a key
 		"sk_" + "test_4eC39HqLyjWDarjtT1zdp7dc",           // stripe test key, not live
-		"version 1.2.3-4567-8901",                    // digits but not SSN-shaped
+		"version 1.2.3-4567-8901",                         // digits but not SSN-shaped
 		"Use the -----" + "BEGIN PRIVATE KEY----- header", // header alone
 	} {
 		if fs := s.Scan(text); len(fs) != 0 {
@@ -71,7 +71,7 @@ func TestRedactReplacesOnlySecrets(t *testing.T) {
 	s := NewSecretScanner(nil)
 	text := "use AKIA" + "QWERTYUIOPASDFGH and mail bob@corp.io"
 	out := Redact(text, s.Scan(text))
-	if strings.Contains(out, "AKIA" + "QWERTYUIOPASDFGH") || strings.Contains(out, "bob@corp.io") {
+	if strings.Contains(out, "AKIA"+"QWERTYUIOPASDFGH") || strings.Contains(out, "bob@corp.io") {
 		t.Fatalf("secret survived: %s", out)
 	}
 	if !strings.HasPrefix(out, "use [REDACTED:aws-access-key-id] and mail [REDACTED:email]") {
