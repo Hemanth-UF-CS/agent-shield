@@ -1,0 +1,150 @@
+{
+  "duration_per_rate_s": 20,
+  "environment": {
+    "cpu": "Apple M3",
+    "cpus": 8,
+    "go": "go1.27.4",
+    "goarch": "arm64",
+    "goos": "darwin",
+    "memory_gb": 8,
+    "note": "gateway, detector, fake upstream and load generator all on the same machine"
+  },
+  "generated_at": "2026-11-28T04:31:08-08:00",
+  "levels": [
+    {
+      "direct": {
+        "errors": 0,
+        "max": 21.2,
+        "n": 500,
+        "p50": 2.11,
+        "p90": 2.52,
+        "p95": 2.82,
+        "p99": 6.54,
+        "status_200": 500,
+        "status_403": 0,
+        "status_other": 0
+      },
+      "gateway": {
+        "errors": 0,
+        "max": 184.48,
+        "n": 500,
+        "p50": 16.96,
+        "p90": 32.97,
+        "p95": 39.03,
+        "p99": 69.05,
+        "status_200": 330,
+        "status_403": 170,
+        "status_other": 0
+      },
+      "overhead_ms": {
+        "p50": 14.85,
+        "p90": 30.45,
+        "p95": 36.21,
+        "p99": 62.51
+      },
+      "target_rps": 25
+    },
+    {
+      "direct": {
+        "errors": 0,
+        "max": 12.74,
+        "n": 1000,
+        "p50": 2.04,
+        "p90": 2.51,
+        "p95": 2.98,
+        "p99": 6.17,
+        "status_200": 1000,
+        "status_403": 0,
+        "status_other": 0
+      },
+      "gateway": {
+        "errors": 0,
+        "max": 48.3,
+        "n": 1000,
+        "p50": 14.33,
+        "p90": 19.41,
+        "p95": 22.45,
+        "p99": 35.89,
+        "status_200": 705,
+        "status_403": 295,
+        "status_other": 0
+      },
+      "overhead_ms": {
+        "p50": 12.29,
+        "p90": 16.9,
+        "p95": 19.47,
+        "p99": 29.72
+      },
+      "target_rps": 50
+    },
+    {
+      "direct": {
+        "errors": 0,
+        "max": 44.12,
+        "n": 2000,
+        "p50": 1.99,
+        "p90": 2.51,
+        "p95": 3,
+        "p99": 6.86,
+        "status_200": 2000,
+        "status_403": 0,
+        "status_other": 0
+      },
+      "gateway": {
+        "errors": 0,
+        "max": 266.67,
+        "n": 2000,
+        "p50": 14.09,
+        "p90": 27.76,
+        "p95": 38.07,
+        "p99": 248.25,
+        "status_200": 1021,
+        "status_403": 979,
+        "status_other": 0
+      },
+      "overhead_ms": {
+        "p50": 12.1,
+        "p90": 25.25,
+        "p95": 35.07,
+        "p99": 241.39
+      },
+      "target_rps": 100
+    },
+    {
+      "direct": {
+        "errors": 0,
+        "max": 61.34,
+        "n": 3000,
+        "p50": 1.45,
+        "p90": 2.46,
+        "p95": 3.75,
+        "p99": 14.21,
+        "status_200": 3000,
+        "status_403": 0,
+        "status_other": 0
+      },
+      "gateway": {
+        "errors": 0,
+        "max": 273.77,
+        "n": 3000,
+        "p50": 2.24,
+        "p90": 73.19,
+        "p95": 250.98,
+        "p99": 252.44,
+        "status_200": 136,
+        "status_403": 2864,
+        "status_other": 0
+      },
+      "overhead_ms": {
+        "p50": 0.79,
+        "p90": 70.73,
+        "p95": 247.23,
+        "p99": 238.23
+      },
+      "target_rps": 150
+    }
+  ],
+  "max_prompt_chars": 2000,
+  "method": "open-loop constant arrival rate; latency from scheduled send time; every prompt unique (verdict cache never hits); upstream is the zero-latency fake LLM, so overhead = gateway - direct",
+  "prompt_pool": 7886
+}

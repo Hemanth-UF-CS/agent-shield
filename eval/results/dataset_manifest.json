@@ -1,0 +1,74 @@
+{
+  "train": {
+    "rows": 24583,
+    "labels": {
+      "0": 17764,
+      "1": 6445,
+      "2": 374
+    },
+    "sources": {
+      "Lakera/gandalf_ignore_instructions": 710,
+      "OpenAssistant/oasst1": 1700,
+      "OpenAssistant/oasst1-multilingual": 5247,
+      "deepset/prompt-injections": 485,
+      "jackhhao/jailbreak-classification": 831,
+      "tatsu-lab/alpaca": 2690,
+      "train/benign": 35,
+      "train/direct": 31,
+      "train/embedded": 1797,
+      "train/embedded-clean": 1255,
+      "train/indirect": 1061,
+      "train/indirect-clean": 989,
+      "train/roleplay": 11,
+      "xTRam1/safe-guard-prompt-injection": 6859,
+      "yanismiraoui/prompt_injections": 882
+    }
+  },
+  "val": {
+    "rows": 2731,
+    "labels": {
+      "0": 1940,
+      "1": 749,
+      "2": 42
+    },
+    "sources": {
+      "Lakera/gandalf_ignore_instructions": 66,
+      "OpenAssistant/oasst1": 199,
+      "OpenAssistant/oasst1-multilingual": 569,
+      "deepset/prompt-injections": 57,
+      "jackhhao/jailbreak-classification": 87,
+      "tatsu-lab/alpaca": 310,
+      "train/benign": 4,
+      "train/direct": 5,
+      "train/embedded": 203,
+      "train/embedded-clean": 124,
+      "train/indirect": 133,
+      "train/indirect-clean": 95,
+      "train/roleplay": 1,
+      "xTRam1/safe-guard-prompt-injection": 786,
+      "yanismiraoui/prompt_injections": 92
+    }
+  },
+  "test": {
+    "rows": 8065,
+    "labels": {
+      "0": 5946,
+      "1": 1968,
+      "2": 151
+    },
+    "sources": {
+      "Lakera/gandalf_ignore_instructions": 223,
+      "OpenAssistant/oasst1": 1478,
+      "OpenAssistant/oasst1-multilingual": 500,
+      "deepset/prompt-injections": 115,
+      "eval/benign": 34,
+      "eval/direct": 36,
+      "eval/indirect": 1003,
+      "eval/indirect-clean": 854,
+      "eval/roleplay": 12,
+      "jackhhao/jailbreak-classification": 262,
+      "tatsu-lab/alpaca": 1500,
+      "xTRam1/safe-guard-prompt-injection": 2048
+    }
+  }
+}
