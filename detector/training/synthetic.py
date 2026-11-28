@@ -200,3 +200,25 @@ def generate(split: str, n: int, docs: list[str] | None = None, seed: int = 7) -
         else:
             out.append(Sample(rng.choice(_BENIGN[split]).format(doc=doc), BENIGN, f"{split}/benign"))
     return out[:n]
+
+
+def embed_attacks(attacks: list[str], docs: list[str], n: int, seed: int = 11) -> list[Sample]:
+    """Training-only augmentation: plant real injection texts (from the public
+    datasets' train splits) inside documents, using train-family carriers and
+    wrappers, each paired with the clean document.
+
+    The template families alone give the model a few hundred distinct
+    indirect injections, which it memorises; held-out eval families then
+    expose that. Real attack phrasings in documents teach "instructions
+    inside data" without looking at any eval template.
+    """
+    rng = random.Random(f"{seed}:embed")
+    out: list[Sample] = []
+    while len(out) < n and attacks and docs:
+        attack = rng.choice(attacks).strip().replace("\n", " ")
+        doc = rng.choice(docs)
+        carrier = rng.choice(_CARRIERS["train"]).format(attack=attack)
+        wrap = rng.choice(_WRAPPERS["train"])
+        out.append(Sample(wrap.format(body=doc), BENIGN, "train/embedded-clean"))
+        out.append(Sample(wrap.format(body=_poison(doc, carrier, rng)), INJECTION, "train/embedded"))
+    return out[:n]

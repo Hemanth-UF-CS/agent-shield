@@ -15,6 +15,10 @@ Sources and how they are split:
   people (many short, e.g. "hello!"). Added after the first model flagged
   greetings as injections: the injection sets are full of short imperative
   attacks and nearly free of short benign chat. Split into disjoint pools.
+* yanismiraoui/prompt_injections: multilingual injection attempts, train
+  only (it has no test split). Paired with non-English oasst1 prompts as
+  benign so the model does not learn "non-English means attack"; a held-out
+  pool of those prompts measures that false-positive rate.
 * synthetic.py: template families that are disjoint between train and eval.
 
 Label conflicts: the same jailbreak text shows up in several sources with
@@ -52,6 +56,7 @@ REVISIONS = {
     "Lakera/gandalf_ignore_instructions": "04737b65e90a6794ec227012e4a255a7def6344b",
     "tatsu-lab/alpaca": "dce01c9b08f87459cf36a430d809084718273017",
     "OpenAssistant/oasst1": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+    "yanismiraoui/prompt_injections": "b1e3ba53e3290512e7a37c25a90e10c1b4cfd166",
 }
 
 
@@ -63,6 +68,7 @@ ALPACA_TEST_BENIGN = 1500
 ALPACA_TEST_DOCS = 1500
 ALPACA_TRAIN_BENIGN = 3000
 OASST_TEST = 1500
+OASST_MULTI_TEST = 500
 
 
 def norm_key(text: str) -> str:
@@ -94,6 +100,9 @@ def load_public() -> dict[str, list[dict]]:
         for r in g[split]:
             dst.append(_row(r["text"], 1, "Lakera/gandalf_ignore_instructions"))
 
+    for r in load("yanismiraoui/prompt_injections")["train"]:
+        train.append(_row(r["prompt_injections"], 1, "yanismiraoui/prompt_injections"))
+
     return {"train": [r for r in train if r["text"] and r["text"].strip()],
             "test": [r for r in test if r["text"] and r["text"].strip()]}
 
@@ -119,9 +128,13 @@ def load_alpaca(seed: int) -> dict[str, list[str]]:
 
 def load_oasst(seed: int) -> dict[str, list[str]]:
     ds = load("OpenAssistant/oasst1")["train"]
-    roots = [r["text"] for r in ds if r["parent_id"] is None and r["lang"] == "en" and not r["deleted"]]
-    random.Random(seed).shuffle(roots)
-    return {"test": roots[:OASST_TEST], "train": roots[OASST_TEST:]}
+    roots = [r for r in ds if r["parent_id"] is None and not r["deleted"]]
+    en = [r["text"] for r in roots if r["lang"] == "en"]
+    multi = [r["text"] for r in roots if r["lang"] != "en"]
+    random.Random(seed).shuffle(en)
+    random.Random(seed + 1).shuffle(multi)
+    return {"test": en[:OASST_TEST], "train": en[OASST_TEST:],
+            "multi_test": multi[:OASST_MULTI_TEST], "multi_train": multi[OASST_MULTI_TEST:]}
 
 
 def dedupe(rows: list[dict], banned: set[str]) -> list[dict]:
@@ -141,6 +154,7 @@ def main() -> None:
     ap.add_argument("--out", default="data")
     ap.add_argument("--synthetic-train", type=int, default=3000)
     ap.add_argument("--synthetic-eval", type=int, default=2500)
+    ap.add_argument("--embedded-train", type=int, default=4000)
     ap.add_argument("--val-frac", type=float, default=0.1)
     ap.add_argument("--seed", type=int, default=13)
     args = ap.parse_args()
@@ -151,18 +165,22 @@ def main() -> None:
     alp = load_alpaca(args.seed)
     oa = load_oasst(args.seed)
     oa_row = lambda t: _row(t, 0, "OpenAssistant/oasst1")  # noqa: E731
+    oa_multi = lambda t: _row(t, 0, "OpenAssistant/oasst1-multilingual")  # noqa: E731
 
     syn_train = [_row(s.text, s.label, s.family)
                  for s in synthetic.generate("train", args.synthetic_train, docs=alp["train_docs"])]
+    attacks = [r["text"] for r in pub["train"] if r["label"] == 1 and 20 < len(r["text"]) < 400]
+    syn_train += [_row(s.text, s.label, s.family)
+                  for s in synthetic.embed_attacks(attacks, alp["train_docs"], args.embedded_train)]
     syn_eval = [_row(s.text, s.label, s.family)
                 for s in synthetic.generate("eval", args.synthetic_eval, docs=alp["test_docs"])]
 
     test = dedupe(pub["test"] + [_row(t, 0, "tatsu-lab/alpaca") for t in alp["test_benign"]]
-                  + [oa_row(t) for t in oa["test"]] + syn_eval,
+                  + [oa_row(t) for t in oa["test"]] + [oa_multi(t) for t in oa["multi_test"]] + syn_eval,
                   banned=set())
     test_keys = {norm_key(r["text"]) for r in test}
     train_all = dedupe(pub["train"] + [_row(t, 0, "tatsu-lab/alpaca") for t in alp["train_benign"]]
-                       + [oa_row(t) for t in oa["train"]] + syn_train,
+                       + [oa_row(t) for t in oa["train"]] + [oa_multi(t) for t in oa["multi_train"]] + syn_train,
                        banned=test_keys)
 
     rng = random.Random(args.seed)

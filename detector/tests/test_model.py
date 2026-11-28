@@ -46,3 +46,11 @@ def test_batch_matches_single(clf):
 def test_probabilities_sum_to_one(clf):
     p = clf.predict("What is the capital of France?")
     assert abs(sum(p.probs.values()) - 1.0) < 1e-4
+
+
+def test_short_chat_is_not_flagged(clf):
+    # Regression: the first model scored greetings as injections (0.9+).
+    # None of these strings appear in the training data.
+    for text in ["good afternoon", "cheers!", "hello, how are you today?", "sounds good", "one more question"]:
+        p = clf.predict(text)
+        assert p.score < clf.threshold, (text, p.score)
