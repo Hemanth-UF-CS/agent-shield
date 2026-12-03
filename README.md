@@ -1,5 +1,7 @@
 # AgentShield
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/hemanth-uf-cs-agent-shield-kpeqcy?v=40d5dbeacdc91e2d20e455ea21c65461)](https://m8ven.ai/mcp/hemanth-uf-cs-agent-shield-kpeqcy?s=readme)
+
 A security gateway for AI agents. It sits between applications and the
 model APIs and MCP tool servers they call, and on every request:
 
