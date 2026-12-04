@@ -1,5 +1,5 @@
 -r requirements.txt
-datasets>=2.20
-pyarrow>=16
-numpy>=1.26
-scikit-learn>=1.5
+datasets>=5.2.0
+pyarrow>=26.0.1
+numpy>=2.4.6
+scikit-learn>=1.9.1
