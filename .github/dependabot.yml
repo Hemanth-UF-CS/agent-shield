@@ -1,7 +1,59 @@
+# Monthly, one grouped PR per ecosystem. Security fixes are grouped
+# separately and are not held to the monthly schedule.
 version: 2
 updates:
-  - {package-ecosystem: gomod, directory: /gateway, schedule: {interval: weekly}}
-  - {package-ecosystem: pip, directory: /detector, schedule: {interval: weekly}}
-  - {package-ecosystem: npm, directory: /dashboard, schedule: {interval: weekly}}
-  - {package-ecosystem: github-actions, directory: /, schedule: {interval: weekly}}
-  - {package-ecosystem: docker, directory: /deploy/docker, schedule: {interval: weekly}}
+  - package-ecosystem: gomod
+    directory: /gateway
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 3
+    groups:
+      gomod-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      gomod:
+        applies-to: version-updates
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /detector
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 3
+    groups:
+      pip-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      pip:
+        applies-to: version-updates
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /dashboard
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 3
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      npm:
+        applies-to: version-updates
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 3
+    groups:
+      githubactions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      githubactions:
+        applies-to: version-updates
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /deploy/docker
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 3
+    groups:
+      docker-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      docker:
+        applies-to: version-updates
+        patterns: ["*"]
