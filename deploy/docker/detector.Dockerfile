@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Build context: repository root. Needs detector/models/agentshield-minilm
 # (run `make model` first: downloads the release artifact or trains locally).
-FROM python:3.11-slim
+FROM python:3.15-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
     HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
     AGENTSHIELD_MODEL_DIR=/srv/model AGENTSHIELD_THREADS=4
