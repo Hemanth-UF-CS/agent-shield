@@ -1,0 +1,11 @@
+# Repo-specific gitleaks config. Detection fixtures and the local demo stack
+# hold synthetic credentials on purpose; everything else uses the default rules.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "synthetic fixtures and demo-only keys"
+paths = [
+  '''^deploy/demo-keys\.env$''',
+  '''_test\.go$''',
+]
