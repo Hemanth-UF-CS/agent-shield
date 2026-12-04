@@ -5,3 +5,5 @@ fastapi>=0.112
 uvicorn[standard]>=0.30
 pydantic>=2.8
 prometheus-client>=0.20
+# fastapi 0.165 telemetry calls the pre-1.46 _logs.get_logger signature
+opentelemetry-api<1.46
