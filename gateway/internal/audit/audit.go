@@ -118,6 +118,8 @@ func (h *Hub) publish(e Event) {
 }
 
 type Logger struct {
+	mu      sync.RWMutex // protects the queue from concurrent sends and close
+	closed  bool
 	store   Store
 	hub     *Hub
 	ch      chan Event
@@ -163,21 +165,37 @@ func (l *Logger) Log(e Event) {
 	if e.Findings == nil {
 		e.Findings = []inspect.Finding{}
 	}
+	if !l.enqueue(e) && l.dropped != nil {
+		l.dropped()
+	}
+}
+
+func (l *Logger) enqueue(e Event) bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	if l.closed {
+		return false
+	}
 	if l.hub != nil {
 		l.hub.publish(e)
 	}
 	select {
 	case l.ch <- e:
+		return true
 	default:
-		if l.dropped != nil {
-			l.dropped()
-		}
+		return false
 	}
 }
 
-// Close drains buffered events and waits for the final write.
+// Close stops accepting events, drains the queue and waits for the final write.
+// Concurrent callers all wait for that same drain.
 func (l *Logger) Close() {
-	close(l.ch)
+	l.mu.Lock()
+	if !l.closed {
+		l.closed = true
+		close(l.ch)
+	}
+	l.mu.Unlock()
 	l.wg.Wait()
 }
 

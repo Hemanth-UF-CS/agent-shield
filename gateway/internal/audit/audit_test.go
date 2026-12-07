@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -142,6 +143,60 @@ func TestLoggerNeverBlocksCallers(t *testing.T) {
 	}
 	close(st.release)
 	l.Close()
+}
+
+func TestLoggerCloseRacingWithLogAccountsForEvents(t *testing.T) {
+	const workers, eventsPerWorker = 8, 50
+	store := NewMemory(workers*eventsPerWorker + 1)
+	hub := NewHub()
+	live, unsubscribe := hub.Subscribe("a")
+	defer unsubscribe()
+
+	var dropped atomic.Int64
+	l := NewLogger(store, hub, LoggerOpts{
+		Buffer: workers * eventsPerWorker,
+		OnDrop: func() { dropped.Add(1) },
+	})
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			for j := 0; j < eventsPerWorker; j++ {
+				l.Log(ev("a", "allow", 0))
+			}
+		}()
+	}
+	wg.Add(2)
+	for i := 0; i < 2; i++ {
+		go func() {
+			defer wg.Done()
+			<-start
+			l.Close()
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	for len(live) > 0 {
+		<-live
+	}
+	l.Log(ev("a", "allow", 0))
+	select {
+	case <-live:
+		t.Fatal("event published after Logger.Close")
+	default:
+	}
+
+	s, err := store.Stats(context.Background(), "a", time.Now().Add(-time.Hour), time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := int64(s.Total)+dropped.Load(), int64(workers*eventsPerWorker+1); got != want {
+		t.Fatalf("stored %d and dropped %d, want %d total", s.Total, dropped.Load(), want)
+	}
 }
 
 func TestHubDeliversOnlyOwnTenant(t *testing.T) {
