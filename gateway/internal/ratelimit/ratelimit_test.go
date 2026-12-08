@@ -94,20 +94,31 @@ func TestRedisSharedAcrossReplicas(t *testing.T) {
 }
 
 func TestRedisConcurrentCallersRespectBudget(t *testing.T) {
-	_, rdb := newRedis(t)
+	mr, rdb := newRedis(t)
+	mr.SetTime(time.Unix(100, 0))
 	lim := NewRedis(rdb, "rl:", nil)
-	var allowed atomic.Int64
+	// Keep the fixture on the Redis path under the race detector.
+	// Outage behavior is covered by TestRedisOutageDegradesToLocal.
+	lim.timeout = 5 * time.Second
+	var allowed, degraded atomic.Int64
 	var wg sync.WaitGroup
 	for i := 0; i < 50; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if lim.Allow(context.Background(), "t", 0.001, 10).Allowed {
+			d := lim.Allow(context.Background(), "t", 1, 10)
+			if d.Degraded {
+				degraded.Add(1)
+			}
+			if d.Allowed {
 				allowed.Add(1)
 			}
 		}()
 	}
 	wg.Wait()
+	if got := degraded.Load(); got != 0 {
+		t.Fatalf("%d calls unexpectedly reached the local fallback", got)
+	}
 	if allowed.Load() != 10 {
 		t.Fatalf("atomic script should admit exactly the burst, got %d", allowed.Load())
 	}
