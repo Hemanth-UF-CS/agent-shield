@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -344,9 +345,11 @@ func TestMalformedRequests(t *testing.T) {
 }
 
 func TestConcurrentMixedTraffic(t *testing.T) {
-	e := newEnv(t)
+	// The mixed-traffic test checks concurrent decisions, not their latency.
+	// The detector failure tests cover deadline behavior separately.
+	e := newEnv(t, func(c *envCfg) { c.detectorTimeout = 5 * time.Second })
 	var wg sync.WaitGroup
-	errs := make(chan string, 200)
+	errs := make(chan error, 100)
 	for i := 0; i < 100; i++ {
 		wg.Add(1)
 		go func(i int) {
@@ -357,13 +360,13 @@ func TestConcurrentMixedTraffic(t *testing.T) {
 			}
 			r := e.do("POST", "/v1/chat/completions", "acme-app", chat(msg+string(rune('A'+i%26)), i%2 == 0))
 			if r.status != want {
-				errs <- msg
+				errs <- fmt.Errorf("request %d (%q): got %d, want %d; body: %s", i, msg, r.status, want, r.body)
 			}
 		}(i)
 	}
 	wg.Wait()
 	close(errs)
-	for m := range errs {
-		t.Errorf("wrong status for %q", m)
+	for err := range errs {
+		t.Error(err)
 	}
 }

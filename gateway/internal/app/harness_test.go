@@ -71,8 +71,9 @@ type env struct {
 type envOpt func(*envCfg)
 
 type envCfg struct {
-	acmePolicy string
-	llmLatency time.Duration
+	acmePolicy      string
+	llmLatency      time.Duration
+	detectorTimeout time.Duration
 }
 
 const defaultAcmePolicy = `
@@ -86,7 +87,7 @@ const defaultAcmePolicy = `
 
 func newEnv(t *testing.T, opts ...envOpt) *env {
 	t.Helper()
-	c := envCfg{acmePolicy: defaultAcmePolicy}
+	c := envCfg{acmePolicy: defaultAcmePolicy, detectorTimeout: 500 * time.Millisecond}
 	for _, o := range opts {
 		o(&c)
 	}
@@ -103,7 +104,7 @@ func newEnv(t *testing.T, opts ...envOpt) *env {
 		e.keys[id], hashes[id] = k, h
 	}
 	yaml := fmt.Sprintf(`
-detector: {url: %q, timeout: 500ms}
+detector: {url: %q, timeout: %s}
 upstreams:
   - {name: openai, url: %q}
   - {name: claude, url: %q, dialect: anthropic}
@@ -134,7 +135,7 @@ tenants:
       models: ["*"]
       detector_failure: heuristics
       injection: {action: block, tool_output_action: log}
-`, detSrv.URL, e.llmSrv.URL, e.llmSrv.URL, mcpSrv.URL,
+`, detSrv.URL, c.detectorTimeout, e.llmSrv.URL, e.llmSrv.URL, mcpSrv.URL,
 		hashes["acme-app"], hashes["acme-admin"], hashes["acme-analyst"], c.acmePolicy,
 		hashes["globex-app"], hashes["globex-analyst"], hashes["lenient-app"])
 	cfg, err := config.Parse([]byte(yaml), func(string) string { return "" })
